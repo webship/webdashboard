@@ -29,3 +29,10 @@
   inset: 0;
   content: "";
 }
+
+/**
+ * Gin's arrow is drawn by an empty element: clicks go to the stretched link.
+ */
+.admin-item__link--arrow {
+  pointer-events: none;
+}
