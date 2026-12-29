@@ -243,7 +243,7 @@ final class DashboardOverrideBuildable extends DisplayBuildablePluginBase implem
   /**
    * {@inheritdoc}
    */
-  public function publish(): void {
+  public function publish(?string $action_id = NULL): void {
     $account = $this->getAccount();
     $entity = $this->getEntity();
 

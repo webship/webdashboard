@@ -201,7 +201,7 @@ final class DashboardBuildable extends DisplayBuildablePluginBase {
   /**
    * {@inheritdoc}
    */
-  public function publish(): void {
+  public function publish(?string $action_id = NULL): void {
     $entity = $this->getEntity();
     $entity->setSources($this->getInstance()->getSources());
     $entity->save();
