@@ -98,3 +98,7 @@ drush en webdashboard -y
 * Drupal 12
 * [Display Builder](https://www.drupal.org/project/display_builder)
 * [laminas/laminas-feed](https://github.com/laminas/laminas-feed), for RSS news
+
+## Sponsor
+
+This project is free and open source. If it helps your team, please [sponsor Webship](https://webship.co/sponsor). Sponsorship keeps the Webship projects working with every new Drupal release.

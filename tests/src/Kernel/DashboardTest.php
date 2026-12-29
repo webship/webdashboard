@@ -138,7 +138,9 @@ final class DashboardTest extends KernelTestBase {
     $dashboard->setOverriddenSources($account, []);
     $this->assertTrue($dashboard->isOverridden($account));
 
-    $this->assertSame([self::SOURCE], $override->revert());
+    $this->assertSame([self::SOURCE], $override->getDefaultSources());
+    $this->assertTrue($dashboard->isOverridden($account), 'Reading the default sources leaves the override.');
+    $override->deleteOverride();
     $this->assertFalse($dashboard->isOverridden($account));
   }
 
@@ -176,10 +178,12 @@ final class DashboardTest extends KernelTestBase {
     $this->assertFalse($dashboard->access('update', $viewer));
     $this->assertTrue($dashboard->access('override', $personalizer));
 
-    $own = 'webdashboard_override__board__' . $personalizer->id();
-    $this->assertTrue(DashboardOverrideBuildable::checkAccess($own, $personalizer)->isAllowed());
-    $this->assertTrue(DashboardOverrideBuildable::checkAccess($own, $viewer)->isForbidden(), 'Nobody builds the personalized dashboard of somebody else.');
-    $this->assertFalse(DashboardBuildable::checkAccess('webdashboard__board', $personalizer)->isAllowed());
+    $own = $this->createOverride($dashboard, $personalizer);
+    $this->assertTrue($own->access('update', $personalizer, TRUE)->isAllowed());
+    $this->assertTrue($own->access('update', $viewer, TRUE)->isForbidden(), 'Nobody builds the personalized dashboard of somebody else.');
+    /** @var \Drupal\display_builder\DisplayBuildableInterface $default */
+    $default = $this->buildableManager->createInstance('webdashboard', ['entity' => $dashboard]);
+    $this->assertFalse($default->access('update', $personalizer));
 
     $permissions = $this->container->get('user.permissions')->getPermissions();
     $this->assertSame(['config' => ['webdashboard.webdashboard.board']], $permissions[DashboardPermissions::viewPermission('board')]['dependencies']);
@@ -201,6 +205,29 @@ final class DashboardTest extends KernelTestBase {
     $dashboard->delete();
     $this->assertCount(0, $instance_storage->loadMultiple());
     $this->assertNull($this->container->get('user.data')->get(DashboardInterface::USER_DATA_MODULE, (int) $account->id(), 'board'));
+  }
+
+  /**
+   * Tests the clean-up before uninstall removes instances and personalizations.
+   */
+  public function testModulePreuninstall(): void {
+    $dashboard = $this->createDashboard([self::SOURCE]);
+    $account = $this->createUser();
+    $dashboard->setOverriddenSources($account, [self::SOURCE]);
+    $this->createOverride($dashboard, $account)->initInstanceIfMissing();
+
+    $instance_storage = $this->container->get('entity_type.manager')->getStorage('display_builder_instance');
+    $user_data = $this->container->get('user.data');
+    $module_handler = $this->container->get('module_handler');
+
+    // Another module being uninstalled leaves the dashboards alone.
+    $module_handler->invokeAll('module_preuninstall', ['views']);
+    $this->assertCount(2, $instance_storage->loadMultiple());
+    $this->assertNotNull($user_data->get(DashboardInterface::USER_DATA_MODULE, (int) $account->id(), 'board'));
+
+    $module_handler->invokeAll('module_preuninstall', ['webdashboard']);
+    $this->assertCount(0, $instance_storage->loadMultiple());
+    $this->assertNull($user_data->get(DashboardInterface::USER_DATA_MODULE, (int) $account->id(), 'board'));
   }
 
   /**
