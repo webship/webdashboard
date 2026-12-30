@@ -6,6 +6,11 @@ webdashboard.default:
   parent: system.admin
   description: 'Go to your dashboard.'
   weight: -15
+  # The icon of the link in Navigation, from its icon pack.
+  options:
+    icon:
+      pack_id: navigation
+      icon_id: navigation-blocks
 
 entity.webdashboard.collection:
   title: 'Web Dashboards'
